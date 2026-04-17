@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <title>Bible XML Search Form</title>
+
+<script>
+function getresponse ()
+{
+    let book = parseInt(document.getElementById('book').value);
+    let chapter = parseInt(document.getElementById('chapter').value);
+    let verse = parseInt(document.getElementById('verse').value);
+    let num = parseInt(document.getElementById('num_verse').value);
+    let version = document.getElementById('BibleV').value;
+    let showStrongs = document.getElementById('strongs').checked;
+
+    if (!chapter || !verse)
+    {
+        alert("Enter chapter and verse");
+        return;
+    }
+
+    if (!num || num <= 0) num = 1;
+
+    let path = (version == "1") 
+        ? "/class/csc3004/XMLBible/web_by_book/"
+        : "/class/csc3004/XMLBible/kjv_by_book/";
+
+    let output = "";
+    let count = 0;
+
+    let currentBook = book;
+    let currentChapter = chapter;
+    let currentVerse = verse;
+
+    let xmlDoc = null;
+    let chapters = null;
+
+    while (count < num && currentBook <= 66)
+    {
+        // Load book ONLY when needed
+        if (xmlDoc == null)
+        {
+            let file = path + currentBook + ".xml";
+
+            let xhr = new XMLHttpRequest();
+            xhr.open("GET", file, false);
+            xhr.send();
+
+            xmlDoc = xhr.responseXML;
+
+            if (!xmlDoc)
+            {
+                output += "<p>Error loading Book " + currentBook + "</p>";
+                break;
+            }
+
+            chapters = xmlDoc.getElementsByTagName("chapter");
+            currentChapter = 1;
+            currentVerse = 1;
+        }
+
+        // Move to next book
+        if (currentChapter > chapters.length)
+        {
+            currentBook++;
+            xmlDoc = null;
+            continue;
+        }
+
+        let verses = chapters[currentChapter - 1].getElementsByTagName("verse");
+
+        // Move to next chapter
+        if (currentVerse > verses.length)
+        {
+            currentChapter++;
+            currentVerse = 1;
+            continue;
+        }
+
+        let v = verses[currentVerse - 1];
+        let content = "";
+
+        for (let j = 0; j < v.childNodes.length; j++)
+        {
+            let node = v.childNodes[j];
+
+            if (node.nodeType === 3)
+            {
+                content += node.nodeValue + " ";
+            }
+            else if (node.nodeName === "strongs")
+            {
+                let text = node.textContent;
+                let numVal = node.getAttribute("hebrew") || node.getAttribute("greek");
+
+                if (showStrongs && numVal && numVal[0] !== "*")
+                    content += text + "[" + numVal + "] ";
+                else
+                    content += text + " ";
+            }
+            else if (node.nodeName === "em")
+            {
+                content += "<i>" + node.textContent + "</i> ";
+            }
+            else if (node.nodeName === "STYLE")
+            {
+                content += "<span style='" + node.getAttribute("css") + "'>"
+                           + node.textContent + "</span> ";
+            }
+        }
+
+        // Clean up spacing for KJV
+	if (version == "2") {
+        	content = content.replace(/\s+/g, " ").trim();
+	}
+
+        output += "<p><b>" + currentBook + " " 
+               + currentChapter + ":" + currentVerse + "</b> "
+               + content + "</p>";
+
+        currentVerse++;
+        count++;
+    }
+
+    if (output === "")
+        output = "<p>No verses found.</p>";
+
+    document.getElementById('response_area').innerHTML = output;
+}
+</script>
+
+</head>
+
+<body>
+
+<h1>Bible Search Test Form</h1>
+
+<table>
+<tr>
+<td>Bible Version</td>
+<td>
+<select id="BibleV">
+<option value="1">WEB</option>
+<option value="2">KJV</option>
+</select>
+</td>
+</tr>
+
+<tr>
+<td>Show Strong's Numbers</td>
+<td><input type="checkbox" id="strongs"></td>
+</tr>
+</table>
+
+<hr>
+
+<table>
+<tr>
+<td>Book</td>
+<td>
+<select id="book">
+<option value="1">Genesis
+<option value="2">Exodus
+<option value="3">Leviticus
+<option value="4">Numbers
+<option value="5">Deuteronomy
+<option value="6">Joshua
+<option value="7">Judges
+<option value="8">Ruth
+<option value="9">1 Samuel
+<option value="10">2 Samuel
+<option value="11">1 Kings
+<option value="12">2 Kings
+<option value="13">1 Chronicles
+<option value="14">2 Chronicles
+<option value="15">Ezra
+<option value="16">Nehemiah
+<option value="17">Esther
+<option value="18">Job
+<option value="19">Psalms
+<option value="20">Proverbs
+<option value="21">Ecclesiastes
+<option value="22">Song of Solomon
+<option value="23">Isaiah
+<option value="24">Jeremiah
+<option value="25">Lamentations
+<option value="26">Ezekiel
+<option value="27">Daniel
+<option value="28">Hosea
+<option value="29">Joel
+<option value="30">Amos
+<option value="31">Obadiah
+<option value="32">Jonah
+<option value="33">Micah
+<option value="34">Nahum
+<option value="35">Habakkuk
+<option value="36">Zephaniah
+<option value="37">Haggai
+<option value="38">Zechariah
+<option value="39">Malachi
+<option value="40">Matthew
+<option value="41">Mark
+<option value="42">Luke
+<option value="43">John
+<option value="44">Acts
+<option value="45">Romans
+<option value="46">1 Corinthians
+<option value="47">2 Corinthians
+<option value="48">Galatians
+<option value="49">Ephesians
+<option value="50">Philippians
+<option value="51">Colossians
+<option value="52">1 Thessalonians
+<option value="53">2 Thessalonians
+<option value="54">1 Timothy
+<option value="55">2 Timothy
+<option value="56">Titus
+<option value="57">Philemon
+<option value="58">Hebrews
+<option value="59">James
+<option value="60">1 Peter
+<option value="61">2 Peter
+<option value="62">1 John
+<option value="63">2 John
+<option value="64">3 John
+<option value="65">Jude
+<option value="66">Revelation
+</select>
+</td>
+</tr>
+
+<tr>
+<td>Chapter</td>
+<td><input type="number" id="chapter" min="1"></td>
+</tr>
+
+<tr>
+<td>Verse</td>
+<td><input type="number" id="verse" min="1"></td>
+</tr>
+
+<tr>
+<td>Number of verses</td>
+<td><input type="number" id="num_verse" min="1" value="1"></td>
+</tr>
+</table>
+
+<p>
+<input type="submit" onclick="getresponse()" value="Submit">
+</p>
+
+<hr>
+
+<div id="response_area"></div>
+
+</body>
+</html>
